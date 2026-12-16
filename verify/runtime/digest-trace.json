@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "traces": [
+    {
+      "event": "cron.noop"
+    },
+    {
+      "event": "cron.due"
+    },
+    {
+      "event": "runner.attempt",
+      "stage": "draft",
+      "attempt": 1,
+      "idempotencyKey": "7184d31982a296220ed0bf9b-29956320:0",
+      "result": "success"
+    },
+    {
+      "event": "runner.attempt",
+      "stage": "review",
+      "attempt": 1,
+      "idempotencyKey": "7184d31982a296220ed0bf9b-29956320:1",
+      "result": "retry"
+    },
+    {
+      "event": "runner.attempt",
+      "stage": "review",
+      "attempt": 2,
+      "idempotencyKey": "7184d31982a296220ed0bf9b-29956320:1",
+      "result": "success"
+    },
+    {
+      "event": "workflow.complete"
+    },
+    {
+      "event": "cron.duplicate"
+    }
+  ],
+  "ticks": [
+    {
+      "due": 0,
+      "selected": 0,
+      "created": 0,
+      "duplicates": 0,
+      "failed": 0
+    },
+    {
+      "due": 1,
+      "selected": 1,
+      "created": 1,
+      "duplicates": 0,
+      "failed": 0
+    },
+    {
+      "due": 1,
+      "selected": 1,
+      "created": 0,
+      "duplicates": 1,
+      "failed": 0
+    },
+    {
+      "due": 1,
+      "selected": 0,
+      "created": 0,
+      "duplicates": 0,
+      "failed": 0
+    }
+  ],
+  "work": [
+    {
+      "event": "stage.attempt.started",
+      "run": "7184d31982a296220ed0bf9b-29956320",
+      "stage": 0
+    },
+    {
+      "event": "stage.attempt.succeeded",
+      "run": "7184d31982a296220ed0bf9b-29956320",
+      "stage": 0
+    },
+    {
+      "event": "stage.attempt.started",
+      "run": "7184d31982a296220ed0bf9b-29956320",
+      "stage": 1
+    },
+    {
+      "event": "stage.attempt.failed",
+      "run": "7184d31982a296220ed0bf9b-29956320",
+      "stage": 1
+    },
+    {
+      "event": "stage.attempt.started",
+      "run": "7184d31982a296220ed0bf9b-29956320",
+      "stage": 1
+    },
+    {
+      "event": "stage.attempt.succeeded",
+      "run": "7184d31982a296220ed0bf9b-29956320",
+      "stage": 1
+    },
+    {
+      "event": "run.completed",
+      "run": "7184d31982a296220ed0bf9b-29956320"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+name: Runtime replay
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      WRANGLER_LOG_PATH: ${{ runner.temp }}/wrangler.log
+      CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+      - run: rustup default stable
+      - name: Install pinned wasm-bindgen CLI
+        run: |
+          asset=wasm-bindgen-0.2.105-x86_64-unknown-linux-musl
+          curl -fsSLo "$RUNNER_TEMP/bindgen.tar.gz" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.105/$asset.tar.gz"
+          echo "b391448c4926ac4b11425a6752484d85164e72489d97804461d5e868c643b88a  $RUNNER_TEMP/bindgen.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/bindgen.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$asset" >> "$GITHUB_PATH"
+      - run: npm ci
+      - run: npm run build
+      - run: npx --no-install wrangler deploy --dry-run --outdir dist
+      - run: node verify/runtime/replay.js
