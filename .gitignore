@@ -1,9 +1,10 @@
+target/
+build/
 node_modules/
 dist/
 .wrangler/
 .dev.vars*
 .env*
-src/generated.json
 factories/
 *.log
 .DS_Store

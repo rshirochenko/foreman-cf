@@ -1,26 +1,22 @@
 {
   "name": "foreman-cf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
-  "description": "A small Open Factory Spec scheduler for Cloudflare Workers and Workflows.",
+  "description": "A Rust Open Factory Spec scheduler for Cloudflare Workers and Workflows.",
   "type": "module",
-  "engines": {
-    "node": ">=22.19"
-  },
+  "engines": {"node": ">=22.19"},
   "scripts": {
-    "build": "node scripts/compile.js",
-    "plan": "node scripts/plan.js",
-    "test": "node --test test/*.test.js",
+    "build": "sh scripts/build.sh",
+    "plan": "cargo run --quiet --locked -- plan",
+    "test": "cargo test --locked",
     "dev": "npm run build && wrangler dev --test-scheduled",
     "smoke": "npm run build && wrangler deploy --dry-run --outdir dist && node scripts/smoke.js",
     "check": "npm test && npm run build && wrangler deploy --dry-run --outdir dist",
     "deploy": "npm run build && wrangler deploy"
   },
   "devDependencies": {
-    "ajv": "8.20.0",
     "miniflare": "5.20261208.1",
-    "wrangler": "4.173.1",
-    "yaml": "2.9.1"
+    "wrangler": "4.173.1"
   }
 }

@@ -1,10 +1,10 @@
 # foreman-cf
 
 Run scheduled [Open Factory Spec](https://github.com/warpdotdev/open-factory-spec) jobs
-on Cloudflare. No always-on VM, desktop session, chatbot scheduler or GitHub
+on Cloudflare with a Rust Worker compiled to WebAssembly. No always-on VM, desktop session, chatbot scheduler or GitHub
 Actions timer. Define a task in a factory directory, deploy, then close your laptop.
 
-**Early release · schedule-first subset of v0.2.0 · independent of Warp.**
+**Rust port · schedule-first subset of Open Factory Spec v0.2.0 · independent of Warp.**
 The default executor generates text using Workers AI. To take actions, connect
 a private Worker or your own authenticated runner. This project is an
 orchestrator, not a coding sandbox.
@@ -23,20 +23,32 @@ one Cloudflare Cron Trigger ── every minute UTC ──► due schedules only
 
 ## Try it without a Cloudflare account
 
-Use Node.js 24 and npm. Run in the repository root.
+Use [stable Rust](https://rustup.rs/) and Node.js 24 with npm. Run in the repository root.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install --locked wasm-bindgen-cli --version 0.2.105
+```
+
+The compiler and planner are native Rust and require no Node packages. The Worker
+uses Rust/Wasm for cron matching, request construction, orchestration, validation
+and executor selection. The small JavaScript host adapter registers Cloudflare's
+`WorkflowEntrypoint`, wires durable-step callbacks and binds networking APIs. Node
+is used for Wrangler’s deployment tooling and the Miniflare smoke test only.
 
 ```sh
 npm ci
+cargo run --locked -- plan 2026-12-16T00:00:00Z
 npm run plan -- 2026-12-16T00:00:00Z
 npm test
 npm run smoke
 ```
 
-The plan command prints the matching instance ID and stages without running
+Either plan command prints the matching instance ID and stages without running
 them. The included [daily exercise](examples/daily) runs at **00:00 UTC on
 weekdays**. The foreman drafts an example and the editor revises it. Change
 the timestamp to 00:01 for an empty plan. The smoke test bundles the real
-Worker with Wrangler's dry run and exercises its scheduled handler and Workflow
+Worker with Wrangler's dry run and exercises its real Rust/Wasm scheduled handler and Workflow
 locally in Miniflare with a fake runner. No AI requests, deployments or secrets.
 
 ## Deploy a factory
@@ -68,7 +80,7 @@ Keep `FACTORIES_DIR` set for each build or deploy. To pause an automation,
 set `enabled: false` in its frontmatter and **redeploy**. To stop the minute
 tick too, set `triggers.crons` to `[]` in `wrangler.jsonc` and redeploy.
 Already-started Workflows can be managed separately. No polling of GitHub:
-a changed file takes effect only after deployment. Use the npm scripts to avoid
+a changed file takes effect only after deployment. The build generates the local manifest and bytecode in ignored directories; the deployment includes only the generated Worker code and its Wasm module. Use the npm scripts to avoid
 deploying stale generated files. CI tests only; it never deploys.
 
 ## Author a schedule
@@ -147,8 +159,8 @@ Both runners receive JSON like this and must return `{"output":"text"}`:
 can repeat requests. Scope runners to a deployment and enforce a capability
 allowlist in the runner, not in a prompt. Treat all input and generated text as
 untrusted; do not execute it as shell commands. Review changes before deploying.
-Factory prompts are embedded in the bundle and Workflow state and are sent to
-the chosen executor; never put credentials in them. No public fetch handler,
+Factory prompts are embedded in the compiled manifest, Wasm bundle and Workflow state and are sent to
+the chosen executor; never put credentials in them. The Rust port preserves the previous scheduler’s Workflow instance IDs for the same factory paths and scheduled minutes. No public fetch handler,
 HTTP route or preview URL is configured.
 
 ## Boundaries and costs
@@ -159,7 +171,7 @@ HTTP route or preview URL is configured.
   alias is allowed locally. No hooks, human gates, skills, imported components,
   nested/conditional graphs, non-schedule triggers, filters, tool declarations,
   repo checkout or runner provisioning. Use simple stage slugs and
-  `stages/<slug>.md` for file prompts; symlinked resources are rejected.
+  `stages/<slug>.md` for file prompts; symlinked resources, duplicate YAML keys and YAML aliases are rejected.
 - UTC five-field numeric cron supports lists, ranges, wildcard/range steps,
   Sunday 0 or 7, and hourly/daily/midnight/weekly/monthly/yearly/annually
   descriptors prefixed with @. Restricted day-of-month and day-of-week use OR.
@@ -172,7 +184,7 @@ HTTP route or preview URL is configured.
   retention only. A truly missed tick is not backfilled. This is not an uptime SLA.
 - Designed for small **Workers Free** workloads: 1,440 ticks/day plus matching
   Workflow invocations, no idle VM, KV or D1. Free CPU budgets are tight
-  (10 ms per tick and per Workflow step); test your real load. Free Workflow
+  (10 ms per tick and per Workflow step); test your real load, especially when the Wasm module starts cold. Free Workflow
   state and logs are retained for three days. Workers AI has a separate shared
   allocation of 10,000 neurons/day; model choice, input length, retries and
   any external executor affect cost. Free limits may stop runs; paid plans
