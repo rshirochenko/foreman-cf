@@ -8,7 +8,6 @@ jobs:
     timeout-minutes: 15
     env:
       WRANGLER_SEND_METRICS: "false"
-      WRANGLER_LOG_PATH: ${{ runner.temp }}/wrangler.log
       CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false"
     steps:
       - uses: actions/checkout@v4
