@@ -1,8 +1,8 @@
 //! Small, deterministic fault set for the native Foreman public API.
 //! No regex substitutions, source checkout edits, or production calls.
 use anyhow::{Context, Result, ensure};
+use proc_macro2::Span;
 use std::fs;
-use std::ops::Range;
 use std::path::Path;
 use std::process::{Command, Output};
 use syn::{Expr, spanned::Spanned, visit::Visit};
@@ -86,13 +86,13 @@ const FAULTS: &[Fault] = &[
 
 struct Sites {
     needle: Expr,
-    positions: Vec<Range<usize>>,
+    spans: Vec<Span>,
 }
 
 impl<'ast> Visit<'ast> for Sites {
     fn visit_expr(&mut self, expr: &'ast Expr) {
         if *expr == self.needle {
-            self.positions.push(expr.span().byte_range());
+            self.spans.push(expr.span());
         }
         syn::visit::visit_expr(self, expr);
     }
@@ -102,7 +102,7 @@ impl<'ast> Visit<'ast> for Sites {
 fn mutate(source: &str, before: &str, after: &str) -> Result<String> {
     let mut sites = Sites {
         needle: syn::parse_str(before)?,
-        positions: Vec::new(),
+        spans: Vec::new(),
     };
     ensure!(
         sites.needle != syn::parse_str::<Expr>(after)?,
@@ -110,12 +110,12 @@ fn mutate(source: &str, before: &str, after: &str) -> Result<String> {
     );
     sites.visit_file(&syn::parse_file(source)?);
     ensure!(
-        sites.positions.len() == 1,
+        sites.spans.len() == 1,
         "expected exactly one AST site for {before:?}, found {}. Review the fault after refactoring.",
-        sites.positions.len()
+        sites.spans.len()
     );
     let mut mutant = source.to_owned();
-    mutant.replace_range(sites.positions[0].clone(), after);
+    mutant.replace_range(sites.spans[0].byte_range(), after);
     syn::parse_file(&mutant)?;
     Ok(mutant)
 }
