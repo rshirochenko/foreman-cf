@@ -1,0 +1,21 @@
+name: Generative scheduler verification
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  generative:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Run fixed-seed generative suite
+        run: cargo +1.100.1 test --locked --test generative -- --nocapture
+        env:
+          FOREMAN_TEST_SEED: "20261216"
+      - name: Run a second deterministic corpus
+        run: cargo +1.100.1 test --locked --test generative -- --nocapture
+        env:
+          FOREMAN_TEST_SEED: "309519067"
