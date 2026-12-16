@@ -1,0 +1,6 @@
+schemaVersion: "0.2.0"
+name: Foreman CF self-audit
+description: Read-only operational reporting for this repository.
+repositories: []
+workerDefaults:
+  model: self-audit
