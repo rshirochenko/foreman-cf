@@ -14,3 +14,6 @@ privately to a maintainer.
 For fast architecture and dependency feedback, run `sh verify/static/check.sh`.
 See [Static architecture and agent feedback](verify/static/README.md) for
 boundary ownership, regression controls and review expectations.
+
+When changing GitHub Actions, run `sh verify/workflow-lint/check.sh` first.
+See the [workflow validation guide](verify/workflow-lint/README.md).

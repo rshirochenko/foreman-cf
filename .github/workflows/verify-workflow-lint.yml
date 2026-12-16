@@ -1,0 +1,23 @@
+name: Workflow lint
+on:
+  pull_request:
+    paths:
+      - '.github/**'
+      - 'verify/workflow-lint/**'
+  push:
+    paths:
+      - '.github/**'
+      - 'verify/workflow-lint/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actionlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate workflows and reject the known context regression
+        run: sh verify/workflow-lint/check.sh
