@@ -1,0 +1,10 @@
+# Regression fixture for issue #9; intentionally not under .github/workflows.
+name: Invalid job context
+on: push
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER_LOG_PATH: ${{ runner.temp }}/wrangler.log
+    steps:
+      - run: echo 'This workflow would fail validation before running.'
