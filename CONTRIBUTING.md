@@ -10,3 +10,7 @@ Never silently skip execution controls such as human gates or network policies.
 Keep real prompts, credentials and account-specific configuration out of issues,
 example factories, bundles and fixtures. Report sensitive security issues
 privately to a maintainer.
+
+For fast architecture and dependency feedback, run `sh verify/static/check.sh`.
+See [Static architecture and agent feedback](verify/static/README.md) for
+boundary ownership, regression controls and review expectations.
