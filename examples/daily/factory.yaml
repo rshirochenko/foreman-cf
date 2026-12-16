@@ -1,0 +1,18 @@
+schemaVersion: "0.2.0"
+name: Daily engineering exercise
+repositories: []
+workerDefaults:
+  model: "@cf/google/gemma-4-26b-a4b-it"
+blueprint:
+  worker: foreman
+  start:
+    to: draft
+  stages:
+    draft:
+      worker: foreman
+      prompt: Draft a short, realistic engineering scenario. Vary the theme by date.
+      to: review
+    review:
+      worker: editor
+      prompt: {file: stages/review.md}
+      to: end
