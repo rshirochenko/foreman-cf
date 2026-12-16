@@ -1,0 +1,61 @@
+name: Proof evidence
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: Full 40-hex SHA to inspect; no code from this SHA will run
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  checks: read
+  statuses: read
+
+jobs:
+  proof-evidence:
+    name: Read-only evidence snapshot
+    # workflow_run uses the default branch. A manual run may only use it too.
+    if: github.event_name == 'workflow_run' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check reporter on synthetic inputs
+        run: python3 -B -m unittest discover -s verify/proof-evidence -p 'test_*.py'
+      - name: Snapshot GitHub results
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INSPECT_SHA: ${{ github.event.workflow_run.head_sha || inputs.commit_sha }}
+          TRIGGER_RUN: ${{ github.event.workflow_run.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$INSPECT_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "Evidence unavailable: expected a full commit SHA." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          INSPECT_SHA="${INSPECT_SHA,,}"
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          failed=0
+          if ! gh api --method GET --paginate --slurp \
+            "repos/$GITHUB_REPOSITORY/commits/$INSPECT_SHA/check-runs?filter=all&per_page=100" > "$scratch/checks.json"; then
+            printf 'null\n' > "$scratch/checks.json"
+            failed=1
+          fi
+          if ! gh api --method GET --paginate --slurp \
+            "repos/$GITHUB_REPOSITORY/commits/$INSPECT_SHA/statuses?per_page=100" > "$scratch/statuses.json"; then
+            printf 'null\n' > "$scratch/statuses.json"
+            failed=1
+          fi
+          python3 verify/proof-evidence/report.py --sha "$INSPECT_SHA" \
+            --trigger-run "$TRIGGER_RUN" --checks "$scratch/checks.json" \
+            --statuses "$scratch/statuses.json" >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
