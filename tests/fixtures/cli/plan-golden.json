@@ -1,0 +1,63 @@
+[
+  {
+    "time": "2026-12-16T08:29:59Z",
+    "plan": []
+  },
+  {
+    "time": "2026-12-16T08:30:59.999Z",
+    "plan": [
+      {
+        "at": "2026-12-16T08:30:00.000Z",
+        "automation": "digest",
+        "factory": "studio",
+        "id": "e93451252a997c637f21a22b-29956830",
+        "schedule": "weekdays",
+        "stages": [
+          "draft:foreman",
+          "review:editor"
+        ]
+      },
+      {
+        "at": "2026-12-16T08:30:00.000Z",
+        "automation": "digest",
+        "factory": "studio",
+        "id": "2eef0cd4c45fca80fd844a46-29956830",
+        "schedule": "midweek",
+        "stages": [
+          "draft:foreman",
+          "review:editor"
+        ]
+      },
+      {
+        "at": "2026-12-16T08:30:00.000Z",
+        "automation": "direct",
+        "factory": "studio",
+        "id": "5570e73251cf2dfa74407bcf-29956830",
+        "schedule": null,
+        "stages": [
+          "task:editor"
+        ]
+      }
+    ]
+  },
+  {
+    "time": "2026-12-16T08:31:00Z",
+    "plan": []
+  },
+  {
+    "time": "2026-12-20T08:30:00Z",
+    "plan": [
+      {
+        "at": "2026-12-20T08:30:00.000Z",
+        "automation": "digest",
+        "factory": "studio",
+        "id": "df863cdb519c9a66e75ec98c-29962590",
+        "schedule": "weekend",
+        "stages": [
+          "draft:foreman",
+          "review:editor"
+        ]
+      }
+    ]
+  }
+]

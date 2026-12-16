@@ -1,0 +1,18 @@
+schemaVersion: "0.2.0"
+name: Test studio
+repositories: []
+workerDefaults:
+  model: "fixture-default"
+blueprint:
+  worker: foreman
+  start:
+    to: draft
+  stages:
+    draft:
+      worker: foreman
+      prompt: Draft a fictional scenario.
+      to: review
+    review:
+      worker: editor
+      prompt: {file: stages/review.md}
+      to: end
