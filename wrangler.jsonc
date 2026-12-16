@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "foreman-cf",
-  "main": "src/index.js",
+  "main": "bridge/index.js",
   "compatibility_date": "2026-10-15",
   "workers_dev": false,
   "preview_urls": false,
