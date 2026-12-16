@@ -1,0 +1,44 @@
+name: Foreman mutation gate
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'examples/**'
+      - 'vendor/**'
+      - 'Cargo.*'
+      - 'verify/mutation/**'
+      - '.github/workflows/verify-mutation.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '13 5 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: mutation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  named-faults:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_TERM_COLOR: never
+      HARNESS: verify/mutation/Cargo.toml
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install pinned compiler and fetch locked dependencies
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt,clippy
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path "$HARNESS"
+      - name: Verify AST mutation harness
+        run: |
+          cargo fmt --manifest-path "$HARNESS" --check
+          cargo clippy --frozen --manifest-path "$HARNESS" --all-targets -- -D warnings
+          cargo test --frozen --manifest-path "$HARNESS"
+      - name: Run isolated baseline and named mutants
+        run: cargo run --frozen --manifest-path "$HARNESS"

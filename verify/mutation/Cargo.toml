@@ -1,0 +1,12 @@
+[package]
+name = "foreman-mutation"
+version = "0.1.0"
+edition = "2024"
+publish = false
+rust-version = "1.88"
+
+[dependencies]
+anyhow = "1"
+proc-macro2 = { version = "1", features = ["span-locations"] }
+syn = { version = "2", features = ["full", "extra-traits", "visit"] }
+tempfile = "3"
