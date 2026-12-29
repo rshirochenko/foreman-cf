@@ -73,9 +73,12 @@ Anonymous GitHub reads are supported but rate limited. Optionally set
 `GITHUB_READ_TOKEN` on the private audit Worker via
 `npx wrangler secret put GITHUB_READ_TOKEN --config self-factory/wrangler.audit.jsonc`.
 Use a fine-grained token scoped to this repo only, with read-only Actions,
-Contents, Issues, Pull requests and Metadata access. Before each GitHub report, an anonymous visibility check must confirm
-the repository is public. The optional token is never used to bypass that
-check. The Worker uses GET only
+Contents, Issues, Pull requests and Metadata access. Before each GitHub report,
+verify that the fixed repository is public (exact name, `private: false`, and
+`visibility: public`). When the optional token is set, the visibility check and
+subsequent reads use its authenticated quota; a failed check stops all other
+reads and never falls back to anonymous access. The token cannot authorize
+processing a private or mismatched repository. The Worker uses GET only
 on GitHub's API, never follows redirects, never fetches source URLs and never
 reads repository contents or job logs.
 

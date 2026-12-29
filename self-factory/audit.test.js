@@ -126,7 +126,7 @@ test('a read token cannot start processing a repository that is no longer public
   const worker = auditWorker((url, init) => {
     calls += 1;
     assert.equal(url, GH);
-    assert.equal(init.headers.Authorization, undefined);
+    assert.equal(init.headers.Authorization, 'Bearer synthetic-repo-token');
     return Response.json({full_name: REPO, private: true, visibility: 'private'});
   });
   const data = await result(worker, 'issue-sweep', {
@@ -134,4 +134,37 @@ test('a read token cannot start processing a repository that is no longer public
   });
   assert.deepEqual(data, {state: 'unavailable', source: 'github', reason: 'repo_not_public'});
   assert.equal(calls, 1);
+});
+
+
+test('configured repo token authenticates the visibility check and all metadata reads', async () => {
+  const token = 'synthetic-repo-token';
+  const seen = [];
+  const worker = auditWorker(apiFixture((request) => seen.push(request.url), token));
+  const summary = await result(worker, 'main-ci', {env: {GITHUB_READ_TOKEN: token}});
+  assert.equal(summary.head, HEAD);
+  assert.equal(summary.run, 103);
+  assert.equal(seen.length, 3);
+  assert.equal(seen[0], GH);
+  assert.ok(!JSON.stringify(summary).includes(token));
+});
+
+test('authenticated visibility errors fail closed without anonymous fallback or other reads', async () => {
+  const token = 'synthetic-repo-token';
+  for (const [response, reason] of [
+    [Response.json({}, {status: 401}), 'access_denied'],
+    [Response.json({}, {status: 429}), 'rate_limit'],
+    [Response.json({full_name: 'other/repo', private: false, visibility: 'public'}), 'repo_not_public'],
+    [Response.json({full_name: REPO, private: false}), 'repo_not_public'],
+  ]) {
+    const seen = [];
+    const worker = auditWorker((url, init) => {
+      seen.push(url);
+      assert.equal(init.headers.Authorization, 'Bearer ' + token);
+      return response;
+    });
+    assert.deepEqual(await result(worker, 'main-ci', {env: {GITHUB_READ_TOKEN: token}}),
+      {state: 'unavailable', source: 'github', reason});
+    assert.deepEqual(seen, [GH]);
+  }
 });
