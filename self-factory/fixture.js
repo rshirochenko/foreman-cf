@@ -25,7 +25,7 @@ const pulls = [
   {number: 22, state: 'open', updated_at: '2026-12-16T01:30:00Z'},
 ];
 
-export function apiFixture(onCall = () => {}) {
+export function apiFixture(onCall = () => {}, token = null) {
   return (input, init) => {
     const request = typeof input?.url === "string" ? input : new Request(input, init);
     const endpoint = new URL(request.url);
@@ -35,8 +35,8 @@ export function apiFixture(onCall = () => {}) {
     assert.ok(endpoint.pathname === repository || endpoint.pathname.startsWith(repository + '/'));
     assert.equal(request.method, 'GET');
     const path = endpoint.pathname.slice(repository.length);
+    assert.equal(request.headers.get('Authorization'), token ? 'Bearer ' + token : null);
     if (!path) {
-      assert.equal(request.headers.get('Authorization'), null);
       return Response.json({full_name: REPO, private: false, visibility: 'public'});
     }
     if (path === '/issues') {
